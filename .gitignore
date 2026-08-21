@@ -1,0 +1,9 @@
+# Build intermediates (the app ships its own committed app/songbook.json)
+dist/
+
+# Tooling / runtime dirs
+.omc/
+node_modules/
+
+# OS junk
+.DS_Store

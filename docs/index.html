@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Mom's Songbook — Hymns & Gospel</title>
+<meta name="description" content="30 hymns &amp; gospel songs with sheet music and play-along — offline songbook." />
+<meta name="theme-color" content="#0f0d0b" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)" />
+<link rel="manifest" href="manifest.json" />
+<!-- iOS standalone / home-screen app -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Mom's Songbook" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+<style>
+  :root {
+    --bg: #0f0d0b; --bg-elev: #1a1714; --bg-card: #1f1b17;
+    --fg: #f3ece1; --fg-dim: #b3a896; --fg-faint: #7c7264;
+    --accent: #e0913a; --accent-soft: #3a2c18;
+    --chord: #ffd28a; --warn: #f0b860; --warn-bg: #2a2113;
+    --line: #2e2823; --radius: 14px;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --reader-scale: 1;
+  }
+  html[data-theme="light"] {
+    --bg: #faf7f2; --bg-elev: #fff; --bg-card: #fff;
+    --fg: #221d17; --fg-dim: #6b5f50; --fg-faint: #9a8d7b;
+    --accent: #b96d18; --accent-soft: #f3e6d2;
+    --chord: #9a5a00; --warn: #9a6a10; --warn-bg: #fbf1dd;
+    --line: #e7ddcf;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+  body { display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  .mono { font-family: "SF Mono", ui-monospace, "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace; }
+
+  /* ---- App bar ---- */
+  .bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid var(--line); padding: calc(var(--safe-t) + 10px) 14px 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+  .bar h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; margin: 0; flex: 1; }
+  .bar .sub { color: var(--fg-faint); font-weight: 600; font-size: 12px; }
+  .iconbtn { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    color: var(--fg-dim); font-size: 17px; flex: none; }
+  .iconbtn:active { background: var(--bg-elev); }
+  .iconbtn[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+
+  /* ---- Search ---- */
+  .search { margin-top: 10px; position: relative; }
+  .search input { width: 100%; background: var(--bg-elev); border: 1px solid var(--line);
+    color: var(--fg); border-radius: 11px; padding: 10px 12px 10px 36px; font-size: 16px; outline: none; }
+  .search input:focus { border-color: var(--accent); }
+  .search::before { content: "⌕"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--fg-faint); font-size: 18px; }
+
+  /* ---- Scroll regions ---- */
+  .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  /* ---- Setlist ---- */
+  .list { padding: 10px 12px calc(var(--safe-b) + 28px); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 12px;
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 8px; transition: transform .06s ease; }
+  .row:active { transform: scale(.985); }
+  .num { width: 30px; text-align: center; color: var(--fg-faint); font-weight: 700; font-size: 13px; flex: none; }
+  .meta { flex: 1; min-width: 0; }
+  .meta .t { font-weight: 650; font-size: 16px; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta .a { color: var(--fg-dim); font-size: 13px; margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badges { display: flex; gap: 6px; flex: none; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .badge.cap { background: var(--bg-elev); color: var(--fg-faint); }
+  .empty { text-align: center; color: var(--fg-faint); padding: 60px 24px; font-size: 15px; }
+
+  /* ---- Reader ---- */
+  .reader { padding: 16px 18px calc(var(--safe-b) + 80px); max-width: 760px; margin: 0 auto;
+    font-size: calc(16px * var(--reader-scale)); }
+  .reader h2.song { font-size: calc(26px * var(--reader-scale)); margin: 4px 0 2px; letter-spacing: -.02em; line-height: 1.1; }
+  .reader .hdrmeta { color: var(--fg-dim); font-size: calc(13.5px * var(--reader-scale)); line-height: 1.6; margin-bottom: 4px; }
+  .reader .hdrmeta b { color: var(--fg); }
+  .reader .feel { color: var(--fg-dim); font-style: italic; font-size: calc(14px * var(--reader-scale)); margin: 6px 0 2px; }
+  .reader hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+  .reader h3.group { font-size: calc(12px * var(--reader-scale)); text-transform: uppercase; letter-spacing: .12em;
+    color: var(--accent); margin: 22px 0 8px; font-weight: 800; }
+  .reader h4.sect { font-size: calc(16.5px * var(--reader-scale)); margin: 18px 0 6px; font-weight: 700; }
+  .reader pre { background: var(--bg-card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; overflow-x: auto; margin: 6px 0 10px; }
+  .reader pre code { color: var(--chord); font-size: calc(15px * var(--reader-scale));
+    font-weight: 600; line-height: 1.9; letter-spacing: .02em; white-space: pre; }
+  .reader p { line-height: 1.6; margin: 8px 0; }
+  .reader em { color: var(--fg-dim); }
+  .reader blockquote { border-left: 3px solid var(--accent); background: var(--bg-card);
+    border-radius: 0 12px 12px 0; padding: 10px 14px; margin: 12px 0; color: var(--fg-dim);
+    font-size: calc(14.5px * var(--reader-scale)); line-height: 1.6; }
+  .reader blockquote b { color: var(--accent); }
+  .reader blockquote.warn { border-left-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+
+  /* ---- Reader floating controls ---- */
+  .fab { position: fixed; right: 14px; bottom: calc(var(--safe-b) + 16px); z-index: 20;
+    display: flex; flex-direction: column; gap: 8px; }
+  .fab .iconbtn { background: var(--bg-elev); border: 1px solid var(--line);
+    box-shadow: 0 6px 20px rgba(0,0,0,.28); width: 46px; height: 46px; font-size: 18px; }
+  .fab .iconbtn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+
+  .hidden { display: none !important; }
+.player { background: var(--bg-card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 8px; margin: 8px 0 4px; }
+.player svg { max-width: 100%; height: auto; }
+#pctl { color: var(--fg-dim); font-size: 13px; min-height: 30px; }
+#pctl svg { vertical-align: middle; }
+.reader { font-size: calc(19px * var(--reader-scale)); font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; line-height: 1.75; }
+  @media (min-width: 640px) { .list { padding-left: 18px; padding-right: 18px; } }
+</style>
+</head>
+<body>
+
+<!-- SETLIST VIEW -->
+<div id="view-list" class="view">
+  <header class="bar">
+    <div class="bar-row">
+      <h1>Mom's Songbook <span class="sub" id="count"></span></h1>
+      <button class="iconbtn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+    </div>
+    <div class="search"><input id="q" type="search" inputmode="search" autocomplete="off"
+      placeholder="Search title, artist, key…" /></div>
+  </header>
+  <main class="scroll"><div class="list" id="list"></div></main>
+</div>
+
+<!-- READER VIEW -->
+<div id="view-reader" class="view hidden">
+  <header class="bar">
+    <div class="bar-row">
+      <button class="iconbtn" id="backBtn" aria-label="Back">‹</button>
+      <h1 id="r-title" style="font-size:16px"></h1>
+    </div>
+  </header>
+  <main class="scroll"><div id="player" class="player hidden"><div id="notation"></div><div id="pctl"></div></div><article class="reader" id="reader"></article></main>
+  <div class="fab">
+    <button class="iconbtn" id="wakeBtn" aria-pressed="false" title="Keep screen on" aria-label="Keep screen on">☀</button>
+    <button class="iconbtn" id="fontUp" title="Larger text" aria-label="Larger text">A+</button>
+    <button class="iconbtn" id="fontDown" title="Smaller text" aria-label="Smaller text">A−</button>
+  </div>
+</div>
+
+<script src="vendor/abcjs-basic-min.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const store = {
+    get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  let SONGS = [];
+
+  /* ---------- Theme ---------- */
+  const applyTheme = (t) => { document.documentElement.dataset.theme = t; store.set("theme", t); };
+  applyTheme(store.get("theme", "dark"));
+  $("#themeBtn").addEventListener("click", () =>
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+  /* ---------- Reader font scale ---------- */
+  let scale = store.get("scale", 1);
+  const applyScale = () => document.documentElement.style.setProperty("--reader-scale", scale);
+  applyScale();
+  $("#fontUp").addEventListener("click", () => { scale = Math.min(2.2, +(scale + 0.1).toFixed(2)); store.set("scale", scale); applyScale(); });
+  $("#fontDown").addEventListener("click", () => { scale = Math.max(0.7, +(scale - 0.1).toFixed(2)); store.set("scale", scale); applyScale(); });
+
+  /* ---------- Wake Lock (keep screen on for stage) ---------- */
+  let wakeLock = null;
+  const wakeBtn = $("#wakeBtn");
+  const setWake = async (on) => {
+    wakeBtn.setAttribute("aria-pressed", String(on));
+    if (on && "wakeLock" in navigator) {
+      try { wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => wakeBtn.setAttribute("aria-pressed", "false"));
+      } catch { wakeBtn.setAttribute("aria-pressed", "false"); }
+    } else if (wakeLock) { try { await wakeLock.release(); } catch {} wakeLock = null; }
+  };
+  wakeBtn.addEventListener("click", () => setWake(wakeBtn.getAttribute("aria-pressed") !== "true"));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && wakeBtn.getAttribute("aria-pressed") === "true") setWake(true);
+  });
+
+  /* ---------- Minimal song-sheet renderer (tailored to the .md format) ---------- */
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const inline = (s) => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,]|$)/g, "$1<em>$2</em>")
+    .replace(/\bhttps?:\/\/[^\s)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+
+  function render(md) {
+    const lines = md.split("\n");
+    let html = "", i = 0, inMeta = false, para = [];
+    const flushPara = () => { if (para.length) { html += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+    while (i < lines.length) {
+      let ln = lines[i];
+      // fenced code = chord block
+      if (ln.trim().startsWith("```")) {
+        flushPara(); i++; let code = [];
+        while (i < lines.length && !lines[i].trim().startsWith("```")) { code.push(lines[i]); i++; }
+        i++; html += `<pre><code class="mono">${esc(code.join("\n"))}</code></pre>`; continue;
+      }
+      if (/^#\s+/.test(ln)) { i++; continue; } // song title -> shown in header
+      if (/^\*\*[A-Za-z/ ]+:\*\*/.test(ln)) { // metadata header block
+        flushPara();
+        if (/\*\*Feel:\*\*/.test(ln)) html += `<div class="feel">${inline(ln.replace(/\*\*Feel:\*\*/, "").trim())}</div>`;
+        else html += `<div class="hdrmeta">${inline(ln)}</div>`;
+        inMeta = true; i++; continue;
+      }
+      if (/^---\s*$/.test(ln)) { flushPara(); html += "<hr/>"; inMeta = false; i++; continue; }
+      if (/^##\s+/.test(ln)) { flushPara(); html += `<h3 class="group">${inline(ln.replace(/^##\s+/, ""))}</h3>`; i++; continue; }
+      if (/^###\s+/.test(ln)) { flushPara(); html += `<h4 class="sect">${inline(ln.replace(/^###\s+/, ""))}</h4>`; i++; continue; }
+      if (/^>\s?/.test(ln)) { // blockquote (may span lines)
+        flushPara(); let q = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(lines[i].replace(/^>\s?/, "")); i++; }
+        const text = q.join(" ").trim();
+        const warn = /⚠️|not yet confirmed|interpretive reduction/i.test(text);
+        html += `<blockquote class="${warn ? "warn" : ""}">${inline(text)}</blockquote>`; continue;
+      }
+      if (ln.trim() === "") { flushPara(); i++; continue; }
+      para.push(ln.trim()); i++;
+    }
+    flushPara();
+    return html;
+  }
+
+  /* ---------- Setlist ---------- */
+  const listEl = $("#list");
+  function renderList(filter = "") {
+    const f = filter.trim().toLowerCase();
+    const items = SONGS.filter((s) => !f ||
+      [s.title, s.artist, s.key, s.album].filter(Boolean).join(" ").toLowerCase().includes(f));
+    if (!items.length) { listEl.innerHTML = `<div class="empty">No songs match “${esc(filter)}”.</div>`; return; }
+    listEl.innerHTML = items.map((s) => `
+      <a class="row" href="#/song/${s.number}">
+        <span class="num">${String(s.number ?? "").padStart(2, "0")}</span>
+        <span class="meta">
+          <div class="t">${esc(s.title)}</div>
+          <div class="a">${esc(s.artist || "")}</div>
+        </span>
+        <span class="badges">
+          ${s.key && s.key !== "—" ? `<span class="badge">${esc(s.key)}</span>` : ""}
+          ${s.capo && s.capo !== "—" && s.capo !== "None" ? `<span class="badge cap">Capo ${esc(s.capo)}</span>` : ""}
+        </span>
+      </a>`).join("");
+  }
+  $("#q").addEventListener("input", (e) => renderList(e.target.value));
+
+  /* ---------- abcjs sheet music + play-along ---------- */
+let synthCtrl = null, tuneLoaded = "";
+document.body.addEventListener("click", () => { window.ABCJS?.synth?.getAudioContext()?.resume(); }, { once: true });
+async function loadTune(abc) {
+  const player = $("#player");
+  if (!abc || !window.ABCJS || !ABCJS.renderAbc) { player.classList.add("hidden"); return; }
+  player.classList.remove("hidden");
+  $("#notation").innerHTML = "";
+  let tune = null;
+  try { [tune] = ABCJS.renderAbc("notation", abc, { responsive: "resize", add_classes: true, paddingtop: 0, paddingbottom: 0 }); } catch (e) {}
+  if (!tune || !ABCJS.synth || !ABCJS.synth.supportsAudio()) return;
+  try {
+    if (!synthCtrl) {
+      synthCtrl = new ABCJS.synth.SynthController();
+      synthCtrl.load("#pctl", null, { displayLoop: false, displayRestart: false, displayPlay: true, displayProgress: true, displayWarp: true, displayClock: false });
+    }
+    if (tuneLoaded !== abc) { synthCtrl.pause(); await synthCtrl.setTune(tune, false, {}); tuneLoaded = abc; }
+  } catch (e) { /* playback unavailable — sheet music and lyrics still render */ }
+}
+/* ---------- Routing ---------- */
+  const vList = $("#view-list"), vReader = $("#view-reader");
+  function showList() {
+  if (synthCtrl) { try { synthCtrl.pause(); } catch (e) {} } vReader.classList.add("hidden"); vList.classList.remove("hidden"); document.title = "Mom's Songbook"; }
+  function showSong(num) {
+    const s = SONGS.find((x) => String(x.number) === String(num));
+    if (!s) { location.hash = ""; return; }
+    $("#r-title").textContent = s.title;
+    $("#reader").innerHTML = `<h2 class="song">${esc(s.title)}</h2>` + render(s.markdown);
+    $("#reader").parentElement.scrollTop = 0;
+  loadTune(s.abc || "");
+    vList.classList.add("hidden"); vReader.classList.remove("hidden");
+    document.title = `${s.title} — ${s.artist || ""}`;
+  }
+  function route() {
+    const m = location.hash.match(/^#\/song\/(\d+)/);
+    if (m) showSong(m[1]); else showList();
+  }
+  window.addEventListener("hashchange", route);
+  $("#backBtn").addEventListener("click", () => { if (location.hash) location.hash = ""; else showList(); });
+
+  /* ---------- Boot ---------- */
+  fetch("songbook.json").then((r) => r.json()).then((data) => {
+    SONGS = (data.songs || []).slice().sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9));
+    $("#count").textContent = `· ${SONGS.length} songs`;
+    renderList("");
+    route();
+  }).catch(() => { listEl.innerHTML = `<div class="empty">Couldn't load the songbook.</div>`; });
+
+  if ("serviceWorker" in navigator)
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
+</body>
+</html>
